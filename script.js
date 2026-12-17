@@ -1282,8 +1282,9 @@ function renderResumeBuilder() {
   const data = savedData || defaultResumeData();
   content.innerHTML = `
     <div class="card resume-builder-card">
-      <h3>Build your student resume</h3>
-      <p>Fill in your details. Your profile, skills, submitted projects and internship records are used to prefill a first draft. Review everything before using it.</p>
+      <p class="resume-eyebrow">SKILLORBIT CAREER TOOL</p>
+      <h3>Design your next opportunity</h3>
+      <p>Build a clean, modern student resume. Your profile, skills, projects and internship records can prefill a first draft. Review every detail before sharing it.</p>
       <form onsubmit="saveResumeProfile(event)" class="resume-form">
         <label>Full name<input id="resumeName" required value="${escapeHTML(data.name)}"></label>
         <label>Email<input id="resumeEmail" type="email" required value="${escapeHTML(data.email)}"></label>
@@ -1333,19 +1334,34 @@ function renderResumePreview(data) {
     } catch (_) { return ""; }
   };
   const skillItems = (data.skills || "").split(",").map(item => item.trim()).filter(Boolean);
-  const contact = [data.email, data.phone, data.location].filter(Boolean).map(escapeHTML).join(" · ");
+  const contactItems = [
+    data.email ? `<span><b>EMAIL</b>${escapeHTML(data.email)}</span>` : "",
+    data.phone ? `<span><b>PHONE</b>${escapeHTML(data.phone)}</span>` : "",
+    data.location ? `<span><b>LOCATION</b>${escapeHTML(data.location)}</span>` : ""
+  ].filter(Boolean).join("");
   const links = [
     webLink(data.linkedin) ? `<a href="${webLink(data.linkedin)}" target="_blank" rel="noopener">LinkedIn</a>` : "",
     webLink(data.portfolio) ? `<a href="${webLink(data.portfolio)}" target="_blank" rel="noopener">GitHub / Portfolio</a>` : ""
   ].filter(Boolean).join(" · ");
   return `<section class="resume-preview-wrap">
     <div class="resume-preview" id="studentResumePreview">
-      <header class="resume-preview-header"><h1>${escapeHTML(data.name)}</h1><p>${contact}</p><p>${links}</p></header>
-      ${data.summary ? `<section><h2>Profile</h2><p>${escapeHTML(data.summary)}</p></section>` : ""}
-      ${(data.course || data.college) ? `<section><h2>Education</h2><p><b>${escapeHTML(data.course)}</b>${data.college ? ` · ${escapeHTML(data.college)}` : ""}</p><p>${escapeHTML(data.year || "")}</p></section>` : ""}
-      ${skillItems.length ? `<section><h2>Skills</h2><p>${skillItems.map(escapeHTML).join(" · ")}</p></section>` : ""}
-      ${lines(data.projects).length ? `<section><h2>Projects</h2><ul>${lines(data.projects).map(item => `<li>${escapeHTML(item)}</li>`).join("")}</ul></section>` : ""}
-      ${lines(data.experience).length ? `<section><h2>Internship / Experience</h2><ul>${lines(data.experience).map(item => `<li>${escapeHTML(item)}</li>`).join("")}</ul></section>` : ""}
+      <aside class="resume-side">
+        <div class="resume-monogram" aria-hidden="true">${escapeHTML((data.name || "S").trim().split(/\s+/).slice(0, 2).map(part => part[0] || "").join("").toUpperCase())}</div>
+        <p class="resume-side-kicker">STUDENT PORTFOLIO</p>
+        <h1>${escapeHTML(data.name || "Your name")}</h1>
+        ${data.goal ? `<p class="resume-target">${escapeHTML(data.goal)}</p>` : ""}
+        ${contactItems ? `<section class="resume-contact"><h2>CONTACT</h2>${contactItems}</section>` : ""}
+        ${skillItems.length ? `<section class="resume-skills"><h2>SKILLS</h2><div>${skillItems.map(item => `<span>${escapeHTML(item)}</span>`).join("")}</div></section>` : ""}
+        ${links ? `<section class="resume-links"><h2>LINKS</h2><p>${links}</p></section>` : ""}
+      </aside>
+      <div class="resume-main">
+        <header class="resume-main-heading"><span>CAREER PROFILE</span><p>Curious mind. Practical skills. Ready to grow.</p></header>
+        ${data.summary ? `<section><h2>Profile</h2><p>${escapeHTML(data.summary)}</p></section>` : ""}
+        ${(data.course || data.college) ? `<section><h2>Education</h2><div class="resume-entry"><h3>${escapeHTML(data.course || "Education")}</h3>${data.college ? `<p>${escapeHTML(data.college)}</p>` : ""}${data.year ? `<small>${escapeHTML(data.year)}</small>` : ""}</div></section>` : ""}
+        ${lines(data.projects).length ? `<section><h2>Selected projects</h2><ul>${lines(data.projects).map(item => `<li>${escapeHTML(item)}</li>`).join("")}</ul></section>` : ""}
+        ${lines(data.experience).length ? `<section><h2>Experience</h2><ul>${lines(data.experience).map(item => `<li>${escapeHTML(item)}</li>`).join("")}</ul></section>` : ""}
+        <footer class="resume-footer">SKILLORBIT · STUDENT RESUME</footer>
+      </div>
     </div>
     <button onclick="printStudentResume()">Print / Save resume as PDF</button>
   </section>`;
@@ -1357,10 +1373,15 @@ function printStudentResume() {
   if (!data) return;
   const printWindow = window.open("", "_blank");
   if (!printWindow) { alert("Allow pop-ups to print or save your resume as PDF."); return; }
-  printWindow.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${escapeHTML(data.name)} - Resume</title><style>body{font-family:Arial,sans-serif;color:#26372f;margin:0;padding:32px}.resume{max-width:850px;margin:auto}.head{border-bottom:3px solid #5d9275;padding-bottom:14px}.head h1{color:#315b46;margin-bottom:6px}h2{font-size:16px;color:#315b46;border-bottom:1px solid #dce6dc;padding-bottom:5px;margin-top:22px}p,li{line-height:1.5;font-size:13px}ul{padding-left:20px}@media print{body{padding:0}}</style></head><body><main class="resume"><header class="head"><h1>${escapeHTML(data.name)}</h1><p>${[data.email,data.phone,data.location].filter(Boolean).map(escapeHTML).join(" · ")}</p><p>${[data.linkedin,data.portfolio].filter(Boolean).map(escapeHTML).join(" · ")}</p></header>${data.summary?`<section><h2>Profile</h2><p>${escapeHTML(data.summary)}</p></section>`:""}${(data.course||data.college)?`<section><h2>Education</h2><p><b>${escapeHTML(data.course)}</b> ${escapeHTML(data.college)}</p><p>${escapeHTML(data.year)}</p></section>`:""}${data.skills?`<section><h2>Skills</h2><p>${escapeHTML(data.skills.split(",").map(s=>s.trim()).filter(Boolean).join(" · "))}</p></section>`:""}${data.projects?`<section><h2>Projects</h2><ul>${data.projects.split("\n").map(s=>s.trim()).filter(Boolean).map(s=>`<li>${escapeHTML(s)}</li>`).join("")}</ul></section>`:""}${data.experience?`<section><h2>Internship / Experience</h2><ul>${data.experience.split("\n").map(s=>s.trim()).filter(Boolean).map(s=>`<li>${escapeHTML(s)}</li>`).join("")}</ul></section>`:""}</main><script>window.onload=()=>window.print()<\/script></body></html>`);
+  printWindow.onload = () => printWindow.print();
+  const previewTemplate = document.createElement("template");
+  previewTemplate.innerHTML = renderResumePreview(data);
+  const preview = previewTemplate.content.querySelector(".resume-preview");
+  if (!preview) return;
+  const stylesheet = new URL("style.css", location.href).href;
+  printWindow.document.write(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base href="${escapeHTML(stylesheet)}"><title>${escapeHTML(data.name)} - Resume</title><link rel="stylesheet" href="${escapeHTML(stylesheet)}"><style>@page{size:A4 portrait;margin:0}body{margin:0;padding:20px;background:#edf3f6}.resume-preview{max-width:850px;margin:auto}@media print{body{padding:0;background:#fff}.resume-preview{max-width:none;min-height:297mm;box-shadow:none;break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head><body>${preview.outerHTML}</body></html>`);
   printWindow.document.close();
 }
-
 function addCareerMenuButtons() {
   const sidebar = document.querySelector(".sidebar");
   if (!sidebar) return;
