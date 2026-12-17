@@ -220,7 +220,12 @@ async function loadAccountDataFromSupabase(user) {
   for (const kind of accountDataKinds) {
     const cloudRow = (rows || []).find(row => row.data_kind === kind);
     if (cloudRow) {
-      applyAccountData(kind, cloudRow.data);
+      let cloudData = cloudRow.data;
+      if (kind === "resume") {
+        const localResume = mayMigrateLocalData ? readLocalAccountData("resume") : null;
+        cloudData = { ...(cloudData || {}), photo: localResume?.photo || "" };
+      }
+      applyAccountData(kind, cloudData);
     } else if (mayMigrateLocalData) {
       const localData = readLocalAccountData(kind);
       applyAccountData(kind, localData);
@@ -228,7 +233,12 @@ async function loadAccountDataFromSupabase(user) {
         : kind === "resume" ? Boolean(localData)
           : Array.isArray(localData) ? localData.length > 0
             : Object.keys(localData || {}).length > 0;
-      if (hasData) await saveAccountData(kind, localData);
+      if (hasData) {
+        const cloudData = kind === "resume" && localData && typeof localData === "object"
+          ? Object.fromEntries(Object.entries(localData).filter(([key]) => key !== "photo"))
+          : localData;
+        await saveAccountData(kind, cloudData);
+      }
     } else {
       const emptyData = kind === "projects" ? {} : kind === "resume" ? null : [];
       applyAccountData(kind, emptyData);
@@ -1271,8 +1281,49 @@ function defaultResumeData() {
     projects: completedProjects.join("\n"),
     experience: internships.join("\n"),
     linkedin: "",
-    portfolio: ""
+    portfolio: "",
+    photo: ""
   };
+}
+
+let resumePhotoData = "";
+
+function loadResumePhoto(event) {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  if (!file.type.startsWith("image/")) {
+    alert("Please choose an image file.");
+    event.target.value = "";
+    return;
+  }
+  if (file.size > 8 * 1024 * 1024) {
+    alert("Choose a photo smaller than 8 MB.");
+    event.target.value = "";
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = () => {
+    const image = new Image();
+    image.onload = () => {
+      const scale = Math.min(1, 480 / Math.max(image.naturalWidth, image.naturalHeight));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+      canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+      resumePhotoData = canvas.toDataURL("image/jpeg", 0.82);
+      const oldPhoto = document.querySelector("#studentResumePreview .resume-photo, #studentResumePreview .resume-monogram");
+      if (oldPhoto) {
+        const photo = document.createElement("img");
+        photo.className = "resume-photo";
+        photo.alt = "Resume profile";
+        photo.src = resumePhotoData;
+        oldPhoto.replaceWith(photo);
+      }
+    };
+    image.onerror = () => alert("That image could not be opened. Please choose another photo.");
+    image.src = reader.result;
+  };
+  reader.readAsDataURL(file);
 }
 
 function renderResumeBuilder() {
@@ -1294,6 +1345,7 @@ function renderResumeBuilder() {
         <label>Degree / Course<input id="resumeCourse" value="${escapeHTML(data.course)}"></label>
         <label>Current study year<input id="resumeYear" value="${escapeHTML(data.year)}"></label>
         <label>Career goal<input id="resumeGoal" value="${escapeHTML(data.goal)}"></label>
+        <label class="resume-photo-field">Profile photo<input id="resumePhotoFile" type="file" accept="image/*" onchange="loadResumePhoto(event)"><small>Choose a clear photo. It stays in this browser and is included in the PDF.</small></label>
         <label>Short profile summary<textarea id="resumeSummary" rows="3">${escapeHTML(data.summary)}</textarea></label>
         <label>Skills (comma separated)<textarea id="resumeSkills" rows="3">${escapeHTML(data.skills)}</textarea></label>
         <label>Projects (one per line)<textarea id="resumeProjects" rows="4" placeholder="Project name — what you built">${escapeHTML(data.projects)}</textarea></label>
@@ -1302,7 +1354,7 @@ function renderResumeBuilder() {
         <label>GitHub / Portfolio link<input id="resumePortfolio" type="url" value="${escapeHTML(data.portfolio)}"></label>
         <button type="submit">Save details and create preview</button>
       </form>
-      <p><small>Your saved resume is linked to your SkillOrbit account and can be opened after signing in on another device.</small></p>
+      <p><small>Your resume details sync to your account. The profile photo stays in this browser and does not sync to other devices.</small></p>
     </div>
     ${savedData ? renderResumePreview(savedData) : `<div class="card"><p>Complete the form and select <b>Save details and create preview</b> to see your resume here.</p></div>`}
   `;
@@ -1310,6 +1362,8 @@ function renderResumeBuilder() {
 
 async function saveResumeProfile(event) {
   event.preventDefault();
+  let previousData = null;
+  try { previousData = JSON.parse(localStorage.getItem("careerResumeProfile") || "null"); } catch (_) {}
   const ids = {
     name:"resumeName", email:"resumeEmail", phone:"resumePhone", location:"resumeLocation",
     college:"resumeCollege", course:"resumeCourse", year:"resumeYear", goal:"resumeGoal",
@@ -1317,8 +1371,12 @@ async function saveResumeProfile(event) {
     experience:"resumeExperience", linkedin:"resumeLinkedIn", portfolio:"resumePortfolio"
   };
   const data = Object.fromEntries(Object.entries(ids).map(([key,id]) => [key, document.getElementById(id).value.trim()]));
+  data.photo = resumePhotoData || previousData?.photo || "";
   localStorage.setItem("careerResumeProfile", JSON.stringify(data));
-  try { await saveAccountData("resume", data); }
+  try {
+    const { photo, ...accountData } = data;
+    await saveAccountData("resume", accountData);
+  }
   catch (error) { showAccountDataSaveError(error); }
   studentName = data.name || studentName;
   localStorage.setItem("careerName", studentName);
@@ -1334,6 +1392,7 @@ function renderResumePreview(data) {
     } catch (_) { return ""; }
   };
   const skillItems = (data.skills || "").split(",").map(item => item.trim()).filter(Boolean);
+  const profilePhoto = typeof data.photo === "string" && /^data:image\/jpeg;base64,/i.test(data.photo) ? data.photo : "";
   const contactItems = [
     data.email ? `<span><b>EMAIL</b>${escapeHTML(data.email)}</span>` : "",
     data.phone ? `<span><b>PHONE</b>${escapeHTML(data.phone)}</span>` : "",
@@ -1346,7 +1405,7 @@ function renderResumePreview(data) {
   return `<section class="resume-preview-wrap">
     <div class="resume-preview" id="studentResumePreview">
       <aside class="resume-side">
-        <div class="resume-monogram" aria-hidden="true">${escapeHTML((data.name || "S").trim().split(/\s+/).slice(0, 2).map(part => part[0] || "").join("").toUpperCase())}</div>
+        ${profilePhoto ? `<img class="resume-photo" src="${escapeHTML(profilePhoto)}" alt="Resume profile photo">` : `<div class="resume-monogram" aria-hidden="true">${escapeHTML((data.name || "S").trim().split(/\s+/).slice(0, 2).map(part => part[0] || "").join("").toUpperCase())}</div>`}
         <p class="resume-side-kicker">STUDENT PORTFOLIO</p>
         <h1>${escapeHTML(data.name || "Your name")}</h1>
         ${data.goal ? `<p class="resume-target">${escapeHTML(data.goal)}</p>` : ""}
