@@ -1151,44 +1151,87 @@ async function recordInternshipCompletion() {
 
 function renderCertificatesPage() {
   const content = document.getElementById("page-content");
+  const certificateMarkup = (record, index, sample = false) => {
+    const student = sample ? (studentName || "Your Name") : record.student;
+    const role = sample ? (careerGoal || "Internship Role") : record.role;
+    const company = sample ? "Company name" : record.company;
+    const completionDate = sample ? "Completion date" : record.completionDate;
+    const study = sample ? yearLabel(studyYear) : (record.studyYear || "Not recorded");
+    const recordId = sample ? "Generated after submission" : record.id;
+    return `
+      <article class="skillorbit-certificate ${sample ? "is-sample" : ""}" ${sample ? "aria-label=\"Sample SkillOrbit internship completion record\"" : `id="certificate-${index}"`}>
+        <span class="certificate-orbit orbit-one" aria-hidden="true"></span>
+        <span class="certificate-orbit orbit-two" aria-hidden="true"></span>
+        <div class="certificate-brand"><span class="certificate-brand-mark" aria-hidden="true">✦</span><span>SKILLORBIT <small>LEARNING &amp; CAREER JOURNEY</small></span></div>
+        <div class="certificate-kicker">${sample ? "SAMPLE PREVIEW" : "ACHIEVEMENT RECORD"}</div>
+        <div class="certificate-seal" aria-hidden="true"><span>✦</span><small>SKILL<br>GROWTH</small></div>
+        <h2>Certificate of<br class="certificate-title-break"> Internship Completion</h2>
+        <p class="certificate-presented">Presented to</p>
+        <h3 class="certificate-recipient">${escapeHTML(student)}</h3>
+        <div class="certificate-rule"><span>✦</span></div>
+        <p class="certificate-description">for reporting the completion of an internship as</p>
+        <p class="certificate-role">${escapeHTML(role)}</p>
+        <p class="certificate-company">at <strong>${escapeHTML(company)}</strong></p>
+        <div class="certificate-details">
+          <div><small>ACADEMIC YEAR</small><strong>${escapeHTML(study)}</strong></div>
+          <div><small>COMPLETION DATE</small><strong>${escapeHTML(completionDate)}</strong></div>
+          <div><small>RECORD ID</small><strong>${escapeHTML(recordId)}</strong></div>
+        </div>
+        <div class="certificate-footer">
+          <span class="certificate-signature"><strong>SkillOrbit</strong><small>Learning record</small></span>
+          <span class="certificate-disclaimer">Self-reported completion record.<br>This is not an employer-issued certificate.</span>
+        </div>
+      </article>
+      ${sample ? "" : `<div class="certificate-actions"><button onclick="printCareerAICertificate(${index})">Print / Save as PDF</button></div>`}
+    `;
+  };
   content.innerHTML = `
-    <div class="card">
-      <h3>Certificate model / sample preview</h3>
-      <p>This is how your CareerAI completion record will look after you submit your internship details.</p>
+    <style>
+      .certificate-intro{max-width:980px;margin:0 auto 18px}
+      .certificate-gallery{display:grid;gap:22px;max-width:1040px;margin:0 auto 28px}
+      .skillorbit-certificate{--cert-green:#174f40;--cert-gold:#c99b50;position:relative;isolation:isolate;overflow:hidden;box-sizing:border-box;max-width:980px;width:100%;margin:0 auto;padding:clamp(22px,5vw,54px);border:1px solid #d8c79e;border-radius:18px;background:radial-gradient(ellipse at 50% 38%,#fffefa 0%,#f8f4e8 74%,#f2ead7 100%);color:#183c34;text-align:center;box-shadow:0 18px 44px rgba(24,60,52,.13)}
+      .skillorbit-certificate:before{content:"";position:absolute;inset:12px;border:1px solid rgba(201,155,80,.72);border-radius:11px;pointer-events:none;z-index:-1}
+      .skillorbit-certificate:after{content:"";position:absolute;width:270px;height:270px;border:1px solid rgba(23,79,64,.07);border-radius:50%;right:-110px;top:28%;box-shadow:0 0 0 18px rgba(23,79,64,.025),0 0 0 38px rgba(23,79,64,.02);z-index:-1}
+      .certificate-orbit{position:absolute;width:140px;height:140px;border:1px solid rgba(201,155,80,.18);border-radius:50%;pointer-events:none;z-index:-1}
+      .orbit-one{left:-76px;top:20%}.orbit-two{left:-47px;top:calc(20% + 29px);width:82px;height:82px}
+      .certificate-brand{display:flex;align-items:center;justify-content:center;gap:10px;color:var(--cert-green);font-size:14px;font-weight:900;letter-spacing:2.4px}
+      .certificate-brand small{display:block;margin-top:4px;color:#71857c;font-size:8px;letter-spacing:2px}
+      .certificate-brand-mark{display:grid;place-items:center;width:35px;height:35px;border-radius:12px;background:var(--cert-green);color:#f1d69b;font-size:20px;box-shadow:0 5px 12px rgba(23,79,64,.2)}
+      .certificate-kicker{display:inline-block;margin:25px auto 12px;padding:7px 13px;border:1px solid #d8c79e;border-radius:999px;color:#8a6730;font-size:10px;font-weight:800;letter-spacing:2.2px}
+      .certificate-seal{position:absolute;right:clamp(24px,7vw,74px);top:96px;display:flex;flex-direction:column;justify-content:center;align-items:center;width:80px;height:80px;border:1px solid #c99b50;border-radius:50%;background:rgba(255,253,247,.8);color:#a77b35;box-shadow:0 0 0 5px rgba(201,155,80,.12),inset 0 0 0 4px rgba(201,155,80,.12)}
+      .certificate-seal span{font-size:23px;line-height:1}.certificate-seal small{margin-top:4px;font-size:7px;font-weight:900;letter-spacing:1.2px;line-height:1.25}
+      .skillorbit-certificate h2{max-width:700px;margin:12px auto 20px;color:#183c34;font-family:Georgia,serif;font-size:clamp(25px,4vw,39px);line-height:1.2}
+      .certificate-presented,.certificate-description{margin:8px 0;color:#687b73;font-size:14px}
+      .certificate-recipient{margin:7px auto;color:#1d6a51;font-family:Georgia,serif;font-size:clamp(28px,5vw,43px);font-weight:700;overflow-wrap:anywhere}
+      .certificate-rule{display:flex;align-items:center;gap:10px;max-width:190px;margin:12px auto;color:#c99b50}.certificate-rule:before,.certificate-rule:after{content:"";height:1px;flex:1;background:#d8c79e}
+      .certificate-role{margin:8px 0 4px;color:#183c34;font-family:Georgia,serif;font-size:clamp(19px,3vw,25px);font-weight:700}
+      .certificate-company{margin:6px 0 24px;color:#687b73;font-size:15px}.certificate-company strong{color:#183c34}
+      .certificate-details{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:16px 8px;border-top:1px solid #e6dcc5;border-bottom:1px solid #e6dcc5}
+      .certificate-details div{display:grid;gap:6px;min-width:0}.certificate-details small{color:#8a6730;font-size:8px;font-weight:800;letter-spacing:1.3px}.certificate-details strong{color:#294d42;font-size:12px;overflow-wrap:anywhere}
+      .certificate-footer{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-top:20px;text-align:left}
+      .certificate-signature{display:grid;min-width:135px;padding-top:8px;border-top:1px solid #8e9e8d;color:#1d6a51;font-family:Georgia,serif;font-size:19px;font-style:italic}
+      .certificate-signature small{margin-top:3px;color:#71857c;font-family:Arial,sans-serif;font-size:9px;font-style:normal}
+      .certificate-disclaimer{color:#718078;font-size:9px;line-height:1.5;text-align:right}
+      .certificate-actions{display:flex;justify-content:center;margin:-10px 0 12px}
+      .certificate-actions button{border:0;border-radius:10px;background:#287253;color:white;font-weight:700;padding:11px 18px;cursor:pointer;box-shadow:0 6px 14px rgba(23,79,64,.16)}
+      .certificate-empty{text-align:center}
+      @media(max-width:620px){.skillorbit-certificate{padding:34px 22px;border-radius:14px}.skillorbit-certificate:before{inset:8px}.certificate-seal{position:relative;top:auto;right:auto;width:60px;height:60px;margin:4px auto 0}.certificate-seal span{font-size:18px}.certificate-seal small{font-size:6px}.certificate-kicker{margin-top:16px}.skillorbit-certificate h2{font-size:25px}.certificate-details{grid-template-columns:1fr;gap:11px}.certificate-details div{grid-template-columns:1fr 1fr;text-align:left}.certificate-details strong{text-align:right}.certificate-footer{align-items:center}.certificate-signature{min-width:100px;font-size:16px}.certificate-disclaimer{max-width:54%;font-size:8px}}
+    </style>
+    <div class="card certificate-intro">
+      <h3>My Certificates</h3>
+      <p>Celebrate your learning milestones with a printable SkillOrbit completion record.</p>
+      <p><small>Records here are self-reported and are not certificates issued by an employer or course provider.</small></p>
     </div>
-    <div class="card certificate" style="border:8px double #3156a3;padding:32px;text-align:center;background:#fffdf6;max-width:900px;margin:16px auto">
-      <p style="letter-spacing:3px;color:#3156a3"><b>CAREERAI · LEARNING PLATFORM</b></p>
-      <h2 style="font-size:30px;color:#17233f">Certificate of Internship Completion</h2>
-      <p>This certificate is presented to</p>
-      <h2 style="font-size:28px;color:#3156a3">${escapeHTML(studentName)}</h2>
-      <p>for reporting completion of an internship</p>
-      <h3>${escapeHTML(careerGoal)} Intern</h3>
-      <p>Academic year: <b>${escapeHTML(yearLabel(studyYear))}</b></p>
-      <p>at <b>[Company Name]</b></p>
-      <p>Completion date: [Date] &nbsp; · &nbsp; Record ID: [Generated after submission]</p>
-      <hr style="max-width:240px;margin:28px auto 8px">
-      <p><small>CareerAI self-reported completion record · Not issued by the internship company</small></p>
-      <p><b>SAMPLE PREVIEW</b></p>
+    <div class="certificate-gallery">
+      ${certificateMarkup({student:studentName,role:careerGoal,company:"",completionDate:"",studyYear:"",id:""},-1,true)}
+      ${internshipRecords.length ? internshipRecords.map((record,index)=>certificateMarkup(record,index)).join("") : `
+        <div class="card certificate-empty">
+          <h3>No completion record yet</h3>
+          <p>After you report an internship completion, your personalized record will appear here.</p>
+          <button onclick="showPage('Internships')">Go to Internships</button>
+        </div>
+      `}
     </div>
-    ${internshipRecords.length ? `
-      <div class="card">
-        <h3>My internship completion records</h3>
-        <p>These are CareerAI self-reported records, not certificates from the listed employers.</p>
-      </div>
-    ${internshipRecords.map((record, index) => `
-      <div class="card certificate" id="certificate-${index}">
-        <p><b>CAREERAI · COMPLETION RECORD</b></p>
-        <h2>Internship Completion Certificate</h2>
-        <p>This records that <b>${escapeHTML(record.student)}</b> reported completing the internship</p>
-        <h3>${escapeHTML(record.role)}</h3>
-        <p>Academic year: <b>${escapeHTML(record.studyYear || "Not recorded")}</b></p>
-        <p>at <b>${escapeHTML(record.company)}</b></p>
-        <p>Completion date: ${escapeHTML(record.completionDate)} · Record ID: ${escapeHTML(record.id)}</p>
-        <p><small>Issued by CareerAI. This is not an employer-issued certificate.</small></p>
-        <button onclick="printCareerAICertificate(${index})">Print / Save as PDF</button>
-      </div>
-    `).join("")}
-    ` : `<div class="card"><h3>No completed internship record yet</h3><p>After completing an internship, enter its details to create your CareerAI record.</p><button onclick="showPage('Internships')">Go to Internships</button></div>`}
   `;
 }
 
@@ -1200,7 +1243,9 @@ function printCareerAICertificate(index) {
     alert("Allow pop-ups to print or save the certificate as PDF.");
     return;
   }
-  printWindow.document.write(`<!doctype html><html><head><title>CareerAI Certificate</title><style>body{font-family:Arial,sans-serif;padding:50px;color:#17233f}.certificate{border:8px double #3156a3;padding:40px;text-align:center;max-width:850px;margin:auto}h1{color:#3156a3}small{display:block;margin-top:32px}</style></head><body><div class="certificate"><p>CAREERAI · COMPLETION RECORD</p><h1>Internship Completion Certificate</h1><p>This records that</p><h2>${escapeHTML(record.student)}</h2><p>reported completing the internship</p><h2>${escapeHTML(record.role)}</h2><p>Academic year: <b>${escapeHTML(record.studyYear || "Not recorded")}</b></p><p>at <b>${escapeHTML(record.company)}</b></p><p>Completion date: ${escapeHTML(record.completionDate)}</p><p>Record ID: ${escapeHTML(record.id)}</p><small>Issued by CareerAI as a self-reported record. This is not an employer-issued certificate.</small></div><script>window.onload=()=>window.print()<\/script></body></html>`);
+  printWindow.document.write(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SkillOrbit Completion Record</title><style>
+    @page{size:A4 landscape;margin:10mm}*{box-sizing:border-box}body{margin:0;padding:18px;background:#f3f1e8;color:#183c34;font-family:Arial,sans-serif}.skillorbit-certificate{position:relative;overflow:hidden;max-width:1050px;min-height:650px;margin:0 auto;padding:48px 58px;border:1px solid #c99b50;border-radius:18px;background:radial-gradient(ellipse at 50% 40%,#fffefa 0%,#f8f4e8 75%,#f2ead7 100%);text-align:center}.skillorbit-certificate:before{content:"";position:absolute;inset:12px;border:1px solid rgba(201,155,80,.8);border-radius:11px;pointer-events:none}.certificate-brand{display:flex;justify-content:center;align-items:center;gap:10px;color:#174f40;font-size:14px;font-weight:bold;letter-spacing:2px}.certificate-brand small{display:block;margin-top:4px;color:#71857c;font-size:8px;letter-spacing:2px}.certificate-brand-mark{display:grid;place-items:center;width:36px;height:36px;border-radius:12px;background:#174f40;color:#f1d69b;font-size:20px}.certificate-kicker{display:inline-block;margin:22px auto 10px;padding:7px 13px;border:1px solid #d8c79e;border-radius:999px;color:#8a6730;font-size:10px;font-weight:bold;letter-spacing:2px}.certificate-seal{position:absolute;right:76px;top:94px;display:flex;flex-direction:column;justify-content:center;align-items:center;width:78px;height:78px;border:1px solid #c99b50;border-radius:50%;color:#a77b35;box-shadow:0 0 0 5px rgba(201,155,80,.12),inset 0 0 0 4px rgba(201,155,80,.12)}.certificate-seal span{font-size:23px}.certificate-seal small{font-size:7px;font-weight:bold;line-height:1.2;letter-spacing:1px}.skillorbit-certificate h1{max-width:700px;margin:12px auto 16px;color:#183c34;font-family:Georgia,serif;font-size:36px;line-height:1.15}.certificate-presented,.certificate-description{margin:8px;color:#687b73;font-size:14px}.certificate-recipient{margin:7px auto;color:#1d6a51;font-family:Georgia,serif;font-size:40px;overflow-wrap:anywhere}.certificate-rule{display:flex;align-items:center;gap:10px;max-width:190px;margin:12px auto;color:#c99b50}.certificate-rule:before,.certificate-rule:after{content:"";height:1px;flex:1;background:#d8c79e}.certificate-role{margin:8px 0 4px;color:#183c34;font-family:Georgia,serif;font-size:24px;font-weight:bold}.certificate-company{margin:6px 0 22px;color:#687b73;font-size:15px}.certificate-details{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:14px 8px;border-top:1px solid #e6dcc5;border-bottom:1px solid #e6dcc5}.certificate-details div{display:grid;gap:5px}.certificate-details small{color:#8a6730;font-size:8px;font-weight:bold;letter-spacing:1px}.certificate-details strong{font-size:12px;overflow-wrap:anywhere}.certificate-footer{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-top:18px;text-align:left}.certificate-signature{display:grid;min-width:135px;padding-top:8px;border-top:1px solid #8e9e8d;color:#1d6a51;font-family:Georgia,serif;font-size:19px;font-style:italic}.certificate-signature small{margin-top:3px;color:#71857c;font-family:Arial,sans-serif;font-size:9px;font-style:normal}.certificate-disclaimer{color:#718078;font-size:9px;line-height:1.5;text-align:right}@media print{body{padding:0;background:#fff}.skillorbit-certificate{min-height:0;max-width:none;border-radius:0;box-shadow:none;break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+    </style></head><body><article class="skillorbit-certificate"><div class="certificate-brand"><span class="certificate-brand-mark">✦</span><span>SKILLORBIT <small>LEARNING &amp; CAREER JOURNEY</small></span></div><div class="certificate-kicker">ACHIEVEMENT RECORD</div><div class="certificate-seal"><span>✦</span><small>SKILL<br>GROWTH</small></div><h1>Certificate of Internship Completion</h1><p class="certificate-presented">Presented to</p><h2 class="certificate-recipient">${escapeHTML(record.student)}</h2><div class="certificate-rule"><span>✦</span></div><p class="certificate-description">for reporting the completion of an internship as</p><p class="certificate-role">${escapeHTML(record.role)}</p><p class="certificate-company">at <strong>${escapeHTML(record.company)}</strong></p><div class="certificate-details"><div><small>ACADEMIC YEAR</small><strong>${escapeHTML(record.studyYear || "Not recorded")}</strong></div><div><small>COMPLETION DATE</small><strong>${escapeHTML(record.completionDate)}</strong></div><div><small>RECORD ID</small><strong>${escapeHTML(record.id)}</strong></div></div><div class="certificate-footer"><span class="certificate-signature"><strong>SkillOrbit</strong><small>Learning record</small></span><span class="certificate-disclaimer">Self-reported completion record.<br>This is not an employer-issued certificate.</span></div></article><script>window.onload=()=>window.print()<\/script></body></html>`);
   printWindow.document.close();
 }
 
