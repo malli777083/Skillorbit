@@ -139,3 +139,69 @@ input:focus, select:focus, textarea:focus { outline: 3px solid #8cc5a466; border
   .certificate h2 { font-size: 19px !important; }
   .certificate p { font-size: 14px; }
 }
+
+/* SkillOrbit refreshed navy + teal theme */
+:root {
+  --ink: #17263b;
+  --sidebar: #123451;
+  --sidebar-deep: #0b2035;
+  --primary: #078b91;
+  --primary-dark: #08747a;
+  --accent: #f2b35e;
+  --page: #f3f7fb;
+  --card: #ffffff;
+  --line: #d9e5ee;
+  --soft: #e8f4f5;
+}
+body { background: linear-gradient(135deg, #f5f8fc 0%, #eef6f7 100%); color: var(--ink); }
+.login-screen { background: radial-gradient(circle at 12% 14%, #d8f0ed 0, transparent 34%), radial-gradient(circle at 88% 84%, #dce9f7 0, transparent 34%), #f3f7fb; }
+.login-card { border-color: #d9e5ee; box-shadow: 0 24px 70px #102b4520; }
+.login-brand-mark { background: linear-gradient(145deg, #12a5a5, #123451); }
+.login-eyebrow { color: #087d82; }
+.login-card h1 { color: #123451; }
+.login-card label { color: #263b51; }
+.login-card .show-password-option { color: #5c6f82; }
+.login-card .show-password-option input { accent-color: var(--primary); }
+.login-toggle { color: var(--primary-dark) !important; }
+.sidebar { background: linear-gradient(180deg, #123d5c 0%, #0b2035 100%); box-shadow: 8px 0 30px #0b203512; }
+.sidebar h2 { color: #8ce0d7; }
+.sidebar p { color: #d5e5f1; }
+.sidebar button { color: #edf7fc; }
+.sidebar button:hover { background: #087b83; }
+.sidebar button:hover .sidebar-icon { background: #ffffff30; }
+.sidebar button[aria-current="page"], .sidebar button.active { background: #087b83; color: #ffffff; }
+.sidebar-icon { background: #ffffff20; }
+.content h1, .page-heading-copy h1 { color: #142b43; }
+.content h2, .content h3 { color: #164d64; }
+.page-heading-copy p { color: #62758a; }
+.content a { color: #08747a; }
+.card, .resume-preview { border-color: var(--line); background: #ffffff; box-shadow: 0 8px 24px #173a5510; }
+.card { border-radius: 16px; }
+button:not(.sidebar button) { border-color: #08747a; background: linear-gradient(135deg, #13a5a2, #08747a); box-shadow: 0 5px 15px #08747a30; }
+button:not(.sidebar button):hover { background: linear-gradient(135deg, #0d9193, #075e6a); box-shadow: 0 8px 18px #08747a3d; }
+input, select, textarea { border-color: #cbdbe6; background: #ffffff; color: var(--ink); }
+input:focus, select:focus, textarea:focus { outline: 3px solid #25b9b555; border-color: var(--primary); }
+.skill-option { border-color: #cfe2e7; background: #eef7f8; color: #164d64; }
+.common-skill { border-color: #a9dedd; background: #e0f4f2; color: #086d70; }
+.quiz-choice { border-color: #c3dde3 !important; background: #eef7f8 !important; color: #173b52 !important; }
+.quiz-choice:hover { border-color: #54b8b6 !important; background: #dff2f1 !important; }
+#nextQuestion { border-color: #08747a; background: linear-gradient(135deg, #13a5a2, #08747a); color: #ffffff; }
+.resume-preview { border-top-color: var(--primary); }
+.resume-preview-header h1, .resume-preview section h2 { color: #164d64; }
+.certificate { border-color: #48a8a5 !important; background: #fbfefd !important; }
+.certificate h2 { color: #164d64 !important; }
+.skillorbit-certificate { --cert-green: #123d5c !important; --cert-gold: #f2b35e !important; border-color: #9bc9cf !important; background: radial-gradient(ellipse at 50% 38%, #ffffff 0%, #f2f8fa 74%, #e8f2f6 100%) !important; color: #17263b !important; }
+.skillorbit-certificate:before { border-color: #8fc8cb !important; }
+.certificate-brand, .skillorbit-certificate h2, .certificate-role { color: #123d5c !important; }
+.certificate-brand-mark { background: #087b83 !important; color: #fff3d3 !important; }
+.certificate-kicker { border-color: #a9dedd !important; color: #08747a !important; }
+.certificate-seal { border-color: #58b9b4 !important; color: #08747a !important; }
+.certificate-recipient, .certificate-signature { color: #08747a !important; }
+.certificate-rule { color: #087b83 !important; }
+.certificate-rule:before, .certificate-rule:after { background: #a9dedd !important; }
+.certificate-details { border-color: #d9e5ee !important; }
+.certificate-details small { color: #08747a !important; }
+@media (prefers-reduced-motion: no-preference) {
+  .card { transition: box-shadow .2s ease, transform .2s ease; }
+  .card:hover { box-shadow: 0 12px 28px #173a5518; transform: translateY(-2px); }
+}
